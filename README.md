@@ -20,8 +20,8 @@ Confirmed working on real hardware:
 
 Configured but not yet hardware-verified:
 
-- NTFS/FUSE and USBIP kernel support - enabled in the kernel config, not
-  exercised
+- NTFS/FUSE, USBIP and btrfs kernel support - enabled in the kernel config,
+  not exercised
 
 Untested:
 
