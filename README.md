@@ -12,7 +12,9 @@ Confirmed working on real hardware:
 - Serial console (UART, `ttyAS0`)
 - Wired Ethernet (RJ45, `end0`, DHCP)
 - USB-to-Ethernet adapter (host mode via USB-C)
-- USB gadget networking (`g_ether`/`usb0`) - verified end-to-end (ping + SSH)
+- USB gadget networking (`g_ether`/`usb0`) - verified end-to-end (ping + SSH),
+  including at USB 3 SuperSpeed (needs the TX de-emphasis overlay in
+  `cubie-a7s.nix`)
 - WiFi (AIC8800D80/wpa_supplicant) - connects automatically on boot
 - FPC/PCIe slot - tested using Pimoroni NVMe Base for Raspberry Pi 5 (https://shop.pimoroni.com/products/nvme-base?variant=41219587178579)
 - GPU (PowerVR BXM-4-64), VPU (Cedar) and NPU (VIPLite v2) - see
