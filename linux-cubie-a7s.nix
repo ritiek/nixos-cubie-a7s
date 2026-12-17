@@ -145,6 +145,13 @@ let
     # likely still need to find and fix the second eDP-AUX hang before
     # display output actually works end-to-end headed.
     ./patches/1013-sunxi-drm-skip-commit-init-connecting-when-headless.patch
+    # NOT APPLIED: patches/1016-usb-gadget-ecm-ncm-jumbo-segment-size.patch
+    # advertises a 9000-byte MTU in the ECM/NCM gadget descriptors (stock:
+    # 1500). With an A527 host on USB 3 it took the link from ~2.1 to ~2.6
+    # Gbit/s, but a host that adopts the advertised MTU on its own would then
+    # send frames bigger than usb0's default 1500 MTU accepts, so enable it
+    # together with `networking.interfaces.usb0.mtu` and a matching MTU on
+    # the host.
     # patches/1015-*.patch (two attempts, both REVERTED - do NOT re-add
     # either without a fundamentally new hypothesis):
     #   v1 (enable-pclk-gmac0-mbus-clock.patch): enabling CLK_GMAC0_MBUS via

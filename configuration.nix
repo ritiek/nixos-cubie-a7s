@@ -135,6 +135,22 @@
   # linux-defconfig-fragment.config, built on the already-enabled
   # USB_GADGET+USB_DWC3_DUAL_ROLE (DWC3 in device mode = a UDC).
   boot.kernelModules = [ "g_ether" ];
+  # g_ncm (CDC-NCM) is also built and is much faster at USB 3 speed: it
+  # batches frames per USB transfer where ECM sends one per transfer. Against
+  # an Allwinner A527 host it did 2.10/1.54 Gbit/s vs g_ether's 1.16/0.86.
+  # It is not the default because it drops RNDIS, which older Windows hosts
+  # need: swap in `boot.kernelModules = [ "g_ncm" ];` if your hosts speak NCM
+  # (Linux, macOS, Windows 11).
+
+  # Every IRQ lands on cpu0. At USB 3 speed the gadget's dwc3 interrupt plus
+  # usb0's receive softirq saturate it; move them to the A76 cores (cpu7 for
+  # the IRQ, cpu6 for RPS): ~570 -> ~1100 Mbit/s over g_ether.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="net", KERNEL=="usb0", ATTR{queues/rx-0/rps_cpus}="40", RUN+="${pkgs.writeShellScript "usbc2-dwc3-irq-affinity" ''
+      irq=$(${pkgs.gawk}/bin/awk '/ dwc3$/ { sub(":", "", $1); print $1 }' /proc/interrupts)
+      [ -n "$irq" ] && echo 80 > /proc/irq/$irq/smp_affinity
+    ''}"
+  '';
   # NOTE: 10.0.0.3, not 10.0.0.2 - some host machines used for first-boot
   # USB-gadget access have their own onboard USB-gadget usb0 interface
   # statically pinned to 10.0.0.2/24, which collides with this address and
@@ -143,6 +159,22 @@
   networking.interfaces.usb0.ipv4.addresses = [
     { address = "10.0.0.3"; prefixLength = 24; }
   ];
+
+  # Replies from the USB address go back over USB. Without this, a host that
+  # reaches 10.0.0.3 through a router on the USB link (e.g. a LAN machine
+  # whose gateway is the USB host) and also shares a subnet with this board's
+  # Ethernet/WiFi gets its replies over that other link instead. Table 100
+  # assumes the USB host is 10.0.0.1; change `via` if yours is not. On-link
+  # 10.0.0.0/24 traffic is unaffected. Priority 100 runs before the "lookup
+  # main suppress_prefixlength 0" rule VPNs such as netbird add at 105.
+  networking.interfaces.usb0.ipv4.routes = [
+    { address = "10.0.0.0"; prefixLength = 24; options.table = "100"; }
+    { address = "0.0.0.0"; prefixLength = 0; via = "10.0.0.1"; options.table = "100"; }
+  ];
+  networking.localCommands = ''
+    ip rule del from 10.0.0.3 lookup 100 priority 100 2>/dev/null || true
+    ip rule add from 10.0.0.3 lookup 100 priority 100
+  '';
 
   # Good practice for real SBC hardware/firmware blobs (e.g. WiFi/BT
   # firmware, if ever needed via linux-firmware).

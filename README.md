@@ -14,7 +14,8 @@ Confirmed working on real hardware:
 - USB-to-Ethernet adapter (host mode via USB-C)
 - USB gadget networking (`g_ether`/`usb0`) - verified end-to-end (ping + SSH),
   including at USB 3 SuperSpeed (needs the TX de-emphasis overlay in
-  `cubie-a7s.nix`)
+  `cubie-a7s.nix`). `g_ncm` is built too and is about twice as fast;
+  see the note next to `boot.kernelModules` in `configuration.nix`
 - WiFi (AIC8800D80/wpa_supplicant) - connects automatically on boot
 - FPC/PCIe slot - tested using Pimoroni NVMe Base for Raspberry Pi 5 (https://shop.pimoroni.com/products/nvme-base?variant=41219587178579)
 - GPU (PowerVR BXM-4-64), VPU (Cedar) and NPU (VIPLite v2) - see
@@ -190,6 +191,13 @@ why:
   the suspected code, yet the system still hung at the same point -
   proving Ethernet was never the actual cause. Kept on disk as a record
   of what was tried and ruled out.
+- **[NOT APPLIED] 1016-usb-gadget-ecm-ncm-jumbo-segment-size.patch** -
+  advertises a 9000-byte MTU in the ECM/NCM gadget descriptors instead of
+  1500. With jumbo frames on both ends it took a USB 3 `g_ncm` link to an
+  A527 host from ~2.1 to ~2.6 Gbit/s. Off by default: a host that adopts
+  the advertised MTU on its own would send frames bigger than `usb0`'s
+  default 1500 MTU accepts. Add it to the list together with
+  `networking.interfaces.usb0.mtu` (and a matching MTU on the host).
 
 Display output (USB-C DisplayPort Alt Mode) was never implemented - every
 attempt to leave DRM/eDP/HDMI enabled hit a real boot hang (see `1013`
